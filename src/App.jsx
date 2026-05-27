@@ -1,4 +1,13 @@
 import { useState, useEffect } from "react";
+import { db } from "./firebase";
+
+import {
+  doc,
+  setDoc,
+  getDoc,
+  collection,
+  getDocs,
+} from "firebase/firestore";
 
 const BANK_NAME = "NovaPay";
 
@@ -33,23 +42,44 @@ function generateTxId() {
 }
 
 async function loadAllAccounts() {
-  return JSON.parse(localStorage.getItem("accounts") || "{}");
+  const snapshot = await getDocs(
+    collection(db, "accounts")
+  );
+
+  const accounts = {};
+
+  snapshot.forEach((docSnap) => {
+    accounts[docSnap.id] = docSnap.data();
+  });
+
+  return accounts;
 }
 
 async function saveAccount(account) {
-  const accounts = JSON.parse(localStorage.getItem("accounts") || "{}");
-  accounts[account.id] = account;
-  localStorage.setItem("accounts", JSON.stringify(accounts));
+  await setDoc(
+    doc(db, "accounts", account.id),
+    account
+  );
 }
 
 async function loadTransactions(userId) {
-  return JSON.parse(localStorage.getItem("txs:" + userId) || "[]");
+  const txDoc = await getDoc(
+    doc(db, "transactions", userId)
+  );
+
+  if (txDoc.exists()) {
+    return txDoc.data().txs || [];
+  }
+
+  return [];
 }
 
 async function saveTransactions(userId, txs) {
-  localStorage.setItem(
-    "txs:" + userId,
-    JSON.stringify(txs.slice(0, 50))
+  await setDoc(
+    doc(db, "transactions", userId),
+    {
+      txs: txs.slice(0, 50),
+    }
   );
 }
 
